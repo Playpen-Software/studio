@@ -1,0 +1,39 @@
+CREATE TABLE IF NOT EXISTS spaces (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    icon TEXT,
+    date_created DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    space INTEGER NOT NULL,
+    parent_category INTEGER NULL,
+    name TEXT NOT NULL,
+    date_created DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (space) REFERENCES spaces(id) ON DELETE CASCADE),
+    FOREIGN KEY (parent_category) REFERENCES categories(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    quantity REAL NOT NULL DEFAULT 0,
+    icon TEXT,
+    gallery TEXT NOT NULL DEAFULT '[]',
+    date_created DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS category_attributes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category INTEGER NOT NULL,
+    attribute TEXT NOT NULL,
+    data_type TEXT NOT NULL CHECK (data_type IN ('string', 'number', 'boolean', 'date')),
+    is_required BOOLEAN DEFAULT 0,
+    FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE,
+    UNIQUE(category, name)
+);
+
+CREATE TABLE IF NOT EXISTS item_attribute_values
