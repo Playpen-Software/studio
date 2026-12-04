@@ -1,4 +1,3 @@
-// @ts-expect-error Electrobun does not supply data types.
 import type { ElectrobunConfig } from "electrobun";
 
 // Set to true to disable minification, so code is more readable in the DevTools console
@@ -45,7 +44,6 @@ export default {
 		views: {
 			store: {
 				entrypoint: "src/store/modules/index.ts",
-				allowed_protocols: ["appdata"],
 				minify: !devMode
 			},
 			updater: {

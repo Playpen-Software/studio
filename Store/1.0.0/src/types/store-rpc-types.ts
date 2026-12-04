@@ -1,4 +1,3 @@
-// @ts-expect-error Electrobun's RPC types are provided by the build toolchain.
 import type { RPCSchema } from "electrobun";
 import type {
     Space,

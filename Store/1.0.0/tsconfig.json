@@ -29,6 +29,7 @@
 		}
 	},
 	"include": [
+		"electrobun.config.ts",
 		"src/**/*",
 		".hutch/devkit/api/**/*.ts",
 		".hutch/devkit/api/**/*.d.ts"

@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS spaces (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
-    icon TEXT,
-    date_created DATETIME DEFAULT CURRENT_TIMESTAMP
+    iconBase64 TEXT,
+    creationDate DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS categories (
     space INTEGER NOT NULL,
     parent_category INTEGER NULL,
     name TEXT NOT NULL,
-    date_created DATETIME DEFAULT CURRENT_TIMESTAMP,
+    creationDate DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (space) REFERENCES spaces(id) ON DELETE CASCADE,
     FOREIGN KEY (parent_category) REFERENCES categories(id) ON DELETE SET NULL
 );
@@ -20,9 +20,9 @@ CREATE TABLE IF NOT EXISTS items (
     category INTEGER NOT NULL,
     name TEXT NOT NULL,
     quantity REAL NOT NULL DEFAULT 0,
-    icon TEXT,
+    iconBase64 TEXT,
     gallery TEXT NOT NULL DEFAULT '[]',
-    date_created DATETIME DEFAULT CURRENT_TIMESTAMP,
+    creationDate DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE
 );
 
