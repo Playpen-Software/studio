@@ -20,7 +20,7 @@ const mainProcess = "bun";
 const useChromeEmbededFramework = false;
 
 // Use backend rework (temporary option until it's finished, then the old one will be retired because MAN IS IT HORRIBLE.)
-const backendRework = false;
+const backendRework = true;
 
 export default {
 	app: {
@@ -29,8 +29,8 @@ export default {
 		version: "1.0.0",
 	},
 	scripts: {
-		postWrap: "./src/scripts/bundleStorelauncher.ts",
-		postPackage: "./src/scripts/bundleStoreLauncher.ts"
+		postWrap: "./src/scripts/postBuild.ts",
+		postPackage: "./src/scripts/postBuild.ts"
 	},
 	build: {
 		mainProcess: mainProcess,

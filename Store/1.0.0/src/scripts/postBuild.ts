@@ -1,9 +1,11 @@
-
-import { copyFileSync, existsSync, readdirSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 
 const projectRoot = process.cwd();
-const source = resolve(projectRoot, "src/launcher/StoreLauncher.exe");
+const postBuildExe = resolve(projectRoot, "src/postBuild/postBuild.exe");
+const customLauncher = resolve(projectRoot, "src/launcher/StoreLauncher.exe");
+const iconPath = resolve(projectRoot, "src/store/assets/ico/favicon.ico");
 
 const buildEnv = process.env["ELECTROBUN_BUILD_ENV"];
 const os = process.env["ELECTROBUN_OS"];
@@ -11,28 +13,25 @@ const arch = process.env["ELECTROBUN_ARCH"];
 const buildDir = process.env["ELECTROBUN_BUILD_DIR"];
 const wrapper = process.env["ELECTROBUN_WRAPPER_BUNDLE_PATH"];
 
-console.log("[Custom Launcher] Starting");
-console.log("[Custom Launcher] Source:", source);
-console.log("[Custom Launcher] Source exists:", existsSync(source));
-console.log("[Custom Launcher] Build directory:", buildDir);
-console.log("[Custom Launcher] Wrapper:", wrapper);
+console.log("[PostBuild] Starting");
+console.log("[PostBuild] Executable:", postBuildExe);
+console.log("[PostBuild] Build directory:", buildDir);
+console.log("[PostBuild] Wrapper:", wrapper);
 
 if (os !== "win")
     process.exit(0);
 
-if (!existsSync(source))
-    throw new Error(`Custom launcher not found: ${source}`);
+if (!existsSync(postBuildExe))
+    throw new Error(`Post-build executable not found: ${postBuildExe}`);
+
+let bundleDir: string;
 
 if (wrapper)
 {
-    const destination = join(wrapper, "bin", "launcher.exe");
-
     if (!existsSync(join(wrapper, "bin")))
         throw new Error(`Launcher directory not found: ${join(wrapper, "bin")}`);
 
-    copyFileSync(source, destination);
-
-    console.log("[Custom Launcher] Replaced:", destination);
+    bundleDir = wrapper;
 }
 else
 {
@@ -66,7 +65,7 @@ else
 
             if (entry.name.toLowerCase() === "bin" && existsSync(join(path, "launcher.exe")))
             {
-                targets.push(join(path, "launcher.exe"));
+                targets.push(dirname(path));
                 continue;
             }
 
@@ -76,15 +75,22 @@ else
 
     findTargets(searchRoot);
 
-    console.log("[Custom Launcher] Search root:", searchRoot);
-    console.log("[Custom Launcher] Found launchers:", targets);
+    console.log("[PostBuild] Search root:", searchRoot);
+    console.log("[PostBuild] Found bundles:", targets);
 
     if (targets.length !== 1)
-        throw new Error(`Expected exactly one launcher, found ${targets.length}.`);
+        throw new Error(`Expected exactly one bundle directory, found ${targets.length}.`);
 
-    copyFileSync(source, targets[0]);
-
-    console.log("[Custom Launcher] Replaced:", targets[0]);
+    bundleDir = targets[0];
 }
 
-console.log("[Custom Launcher] Completed");
+const args = [
+    "--bundle", bundleDir,
+    "--launcher", customLauncher,
+    "--icon", iconPath,
+    "--force"
+];
+
+console.log("[PostBuild] Running:", postBuildExe, args.join(" "));
+execFileSync(postBuildExe, args, { stdio: "inherit" });
+console.log("[PostBuild] Completed");

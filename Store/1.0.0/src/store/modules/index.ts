@@ -1,4 +1,3 @@
-//@ts-expect-error @electronbun/view doesn't supply a data type.
 import { Electroview } from "electrobun/view";
 import { type StoreRPCType } from '../../types/store-rpc-types';
 

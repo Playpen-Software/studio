@@ -16,8 +16,22 @@
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"noPropertyAccessFromIndexSignature": true,
-		"types": ["bun-types", "node"]
+		"types": ["bun-types", "node"],
+		"paths": {
+			"electrobun": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/bun": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/main": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/main/*": ["./.hutch/devkit/api/sdks/main/entries/*.ts"],
+			"electrobun/view": ["./.hutch/devkit/api/browser/index.ts"],
+			"electrobun/browser": ["./.hutch/devkit/api/browser/index.ts"],
+			"electrobun/preload": ["./.hutch/devkit/api/preload/index.ts"],
+			"electrobun/config": ["./.hutch/devkit/api/config/ElectrobunConfig.ts"]
+		}
 	},
-	"include": ["src/**/*"],
+	"include": [
+		"src/**/*",
+		".hutch/devkit/api/**/*.ts",
+		".hutch/devkit/api/**/*.d.ts"
+	],
 	"exclude": ["node_modules", "dist", "build", "../../package/dist"]
 }

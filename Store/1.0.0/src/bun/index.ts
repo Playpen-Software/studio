@@ -3,7 +3,6 @@ import os from 'node:os';
 import { constants as fsConstants } from 'node:fs';
 import fs from 'node:fs/promises';
 
-// @ts-expect-error @electrbun/bun doesn't supply data types.
 import { BrowserView, BrowserWindow, Screen, Utils } from "electrobun/bun";
 import Database from 'bun:sqlite';
 
@@ -804,7 +803,7 @@ function openStore() {
         url: "views://store/store.html",
         frame: { width, height, x, y },
         allowedProtocols: { appData: true },
-        rpc: storeRPC
+		rpc: storeRPC
     });
 
     const webview = storeWindow.webview;

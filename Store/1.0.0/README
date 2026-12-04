@@ -3,6 +3,7 @@ Playpen Store 1.0.0
 DEVELOPER NOTES:
 1. Please read the notes in ``./electron.config.ts``
 2. If the app refuses to load and just shows broken SVGs, try running with ``bun run dev-linux-fix`` instead of ``bun run dev``
+3. Types for electrobun will work once .hutch is cached by building (most commonly with ``bun run dev``)
 
 INVENTORY DATA FLOW:
 - SQLite is the default on-device database. Its schema migrates existing item tables to include an optional icon and an ordered image gallery.
