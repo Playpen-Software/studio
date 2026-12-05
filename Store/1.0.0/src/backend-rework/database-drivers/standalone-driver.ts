@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite';
 
 // Get everything from the schema initialization .sql file as text to run on the database.
 import schemaSql from "./standalone-schema.sql" with { type: "text" };
-import type { Space, SpaceAttributes, SpaceSortBy } from '../types';
+import type { CategoryAttribute, Space, SpaceAttributes, SpaceSortBy } from '../types';
 
 const ALL_SPACE_COLUMNS: readonly (keyof Space)[] = [
     'id',
@@ -35,6 +35,8 @@ export type StandaloneDatabaseAPI = {
 };
 
 export function createAPI(db: Database): StandaloneDatabaseAPI {
+
+    // Spaces: Create, Update, Get, List, Delete
     const createSpace = (name: string, iconBase64: string): number | bigint => {
         const stmt = db.prepare(`INSERT INTO spaces (name, iconBase64) VALUES (?, ?)`);
         const run = stmt.run(name, iconBase64);
@@ -96,6 +98,20 @@ export function createAPI(db: Database): StandaloneDatabaseAPI {
     const deleteSpace = (id: number | bigint): boolean => {
         const stmt = db.prepare('DELETE FROM spaces WHERE id = ?');
         return stmt.run(id).changes > 0;
+    };
+
+    // Categories
+    const createCategory = (
+        parentSpace: number | bigint,
+        name: string,
+        attributes: Array<CategoryAttribute> | [] = [],
+        parentCategory?: number | bigint
+    ) => {
+        const parentCategorySani = parentCategory ? parentCategory : null;
+        const stmt = db.prepare('INSERT INTO categories (space, parent_category, name) VALUES (? ? ?)');
+        const info = stmt.run(parentSpace, parentCategorySani, name);
+
+        const categoryRowId = info.lastInsertRowid;
     };
 
     return {

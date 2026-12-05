@@ -6,11 +6,27 @@ export type Space = {
     name: string;
     iconBase64: string | null;
     creationDate: string | null;
-}
+};
 
 // The following are parameter types.
 export type SpaceAttributes = Array<keyof Space>;
 export type SpaceSortBy = 'name' | 'id' | 'creationDate';
+
+export type CategoryAttribute = {
+    category: number | bigint;
+    attribute: string;
+    data_type: 'string' | 'number' | 'boolean' | 'date';
+    is_required: boolean;
+};
+
+export type ItemAttribute = {
+    item: number | bigint;
+    attribute: number | bigint;
+    value_string?: string;
+    value_number?: number | bigint;
+    value_date?: string;
+    value_boolean?: boolean;
+};
 
 // RPC Schema
 
