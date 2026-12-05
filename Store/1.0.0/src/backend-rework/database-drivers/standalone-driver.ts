@@ -112,6 +112,10 @@ export function createAPI(db: Database): StandaloneDatabaseAPI {
         const info = stmt.run(parentSpace, parentCategorySani, name);
 
         const categoryRowId = info.lastInsertRowid;
+        const newCategoryStmt = db.prepare('SELECT * WHERE rowid = ?');
+        const newCategory = newCategoryStmt.run(categoryRowId);
+
+        const attributesStmt = db.prepare('INSET INTO categoryAttributes (category, attribute, dataType, isRequired) VALUES (? ? ? ?)');
     };
 
     return {

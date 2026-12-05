@@ -26,23 +26,23 @@ CREATE TABLE IF NOT EXISTS items (
     FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS category_attributes (
+CREATE TABLE IF NOT EXISTS categoryAttributes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     category INTEGER NOT NULL,
     attribute TEXT NOT NULL,
-    data_type TEXT NOT NULL CHECK (data_type IN ('string', 'number', 'boolean', 'date')),
-    is_required BOOLEAN DEFAULT 0,
+    dataType TEXT NOT NULL CHECK (data_type IN ('string', 'number', 'boolean', 'date')),
+    isRequired BOOLEAN DEFAULT 0,
     FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE,
     UNIQUE(category, attribute)
 );
 
-CREATE TABLE IF NOT EXISTS item_attribute_values (
+CREATE TABLE IF NOT EXISTS itemAttributes (
     item INTEGER NOT NULL,
     attribute INTEGER NOT NULL,
-    value_string TEXT,
-    value_number REAL,
-    value_date DATETIME,
-    value_boolean BOOLEAN,
+    stringValue TEXT,
+    numberValue REAL,
+    dateValue DATETIME,
+    booleanValue BOOLEAN,
     PRIMARY KEY (item, attribute),
     FOREIGN KEY (item) REFERENCES items(id) ON DELETE CASCADE,
     FOREIGN KEY (attribute) REFERENCES category_attributes(id) ON DELETE CASCADE
