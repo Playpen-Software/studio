@@ -8,24 +8,33 @@ export type Space = {
     creationDate: string | null;
 };
 
+export type Category = {
+    id: number | bigint;
+    space: number | bigint;
+    parentCategory: number | bigint;
+    name: string;
+    creationDate: string | null;
+    attributes: CategoryAttribute[];
+};
+
 // The following are parameter types.
 export type SpaceAttributes = Array<keyof Space>;
 export type SpaceSortBy = 'name' | 'id' | 'creationDate';
 
 export type CategoryAttribute = {
     category: number | bigint;
-    attribute: string;
-    data_type: 'string' | 'number' | 'boolean' | 'date';
-    is_required: boolean;
+    label: string;
+    dataType: 'string' | 'number' | 'boolean' | 'date';
+    isRequired: boolean;
 };
 
 export type ItemAttribute = {
     item: number | bigint;
     attribute: number | bigint;
-    value_string?: string;
-    value_number?: number | bigint;
-    value_date?: string;
-    value_boolean?: boolean;
+    stringValue?: string;
+    numberValue?: number | bigint;
+    dateValue?: string;
+    booleanValue?: boolean;
 };
 
 // RPC Schema

@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite';
 
 // Get everything from the schema initialization .sql file as text to run on the database.
 import schemaSql from "./standalone-schema.sql" with { type: "text" };
-import type { CategoryAttribute, Space, SpaceAttributes, SpaceSortBy } from '../types';
+import type { Category, CategoryAttribute, Space, SpaceAttributes, SpaceSortBy } from '../types';
 
 const ALL_SPACE_COLUMNS: readonly (keyof Space)[] = [
     'id',
@@ -17,30 +17,34 @@ const SORT_CLAUSES: Record<SpaceSortBy, string> = {
     creationDate: 'ORDER BY creationDate ASC, id ASC',
 };
 
+function normalizeBoolean(value: boolean): number {
+    return value ? 1 : 0;
+}
+
 export function createSchema(db: Database): void {
     db.run("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");
     db.run(schemaSql);
 }
 
 export type StandaloneDatabaseAPI = {
-    createSpace(name: string, iconBase64: string): number | bigint;
+    createSpace(name: string, iconBase64: string): Space;
     updateSpace(id: number | bigint, updates: { name?: string; iconBase64?: string }): boolean;
-    getSpace(id: number | bigint): Space | undefined;
+    getSpace(id: number | bigint): Space | null;
     listSpaces(
         min: number,
         max: number,
         options?: { ignoreAttributes?: SpaceAttributes; sortBy?: SpaceSortBy }
     ): Space[];
     deleteSpace(id: number | bigint): boolean;
+    createCategory(parentSpace: number | bigint, name: string, parentCategory?: number | bigint | null, attributes?: Array<CategoryAttribute> | []): Category;
 };
 
 export function createAPI(db: Database): StandaloneDatabaseAPI {
 
     // Spaces: Create, Update, Get, List, Delete
-    const createSpace = (name: string, iconBase64: string): number | bigint => {
-        const stmt = db.prepare(`INSERT INTO spaces (name, iconBase64) VALUES (?, ?)`);
-        const run = stmt.run(name, iconBase64);
-        return run.lastInsertRowid;
+    const createSpace = (name: string, iconBase64: string): Space => {
+        const stmt = db.prepare(`INSERT INTO spaces (name, iconBase64) VALUES (?, ?) RETURNING *`);
+        return stmt.get(name, iconBase64) as Space;
     };
 
     const updateSpace = (
@@ -64,15 +68,15 @@ export function createAPI(db: Database): StandaloneDatabaseAPI {
 
         values.push(id);
         const info = db
-            .prepare(`UPDATE spaces SET ${setClauses.join(", ")} WHERE id = ?`)
-            .run(...values);
+        .prepare(`UPDATE spaces SET ${setClauses.join(", ")} WHERE id = ?`)
+        .run(...values);
 
         return info.changes > 0;
     };
 
-    const getSpace = (id: number | bigint): Space | undefined => {
+    const getSpace = (id: number | bigint): Space | null => {
         const stmt = db.prepare('SELECT * FROM spaces WHERE id = ?');
-        return stmt.get(id) as Space | undefined;
+        return stmt.get(id) as Space | null;
     };
 
     const listSpaces = (
@@ -101,22 +105,36 @@ export function createAPI(db: Database): StandaloneDatabaseAPI {
     };
 
     // Categories
-    const createCategory = (
-        parentSpace: number | bigint,
-        name: string,
-        attributes: Array<CategoryAttribute> | [] = [],
-        parentCategory?: number | bigint
-    ) => {
-        const parentCategorySani = parentCategory ? parentCategory : null;
-        const stmt = db.prepare('INSERT INTO categories (space, parent_category, name) VALUES (? ? ?)');
-        const info = stmt.run(parentSpace, parentCategorySani, name);
+    const createCategory = db.transaction(
+        (
+            parentSpace: number | bigint,
+            name: string,
+            parentCategory: number | bigint | null = null,
+            attributes: CategoryAttribute[] = []
+        ): Category => {
+            const stmt = db.prepare('INSERT INTO categories (space, parentCategory, name) VALUES (?, ?, ?) RETURNING *');
+            const newCategory: Category = stmt.get(parentSpace, parentCategory, name) as Category;
 
-        const categoryRowId = info.lastInsertRowid;
-        const newCategoryStmt = db.prepare('SELECT * WHERE rowid = ?');
-        const newCategory = newCategoryStmt.run(categoryRowId);
+            const attributeStmt = db.prepare('INSERT INTO categoryAttributes (category, label, dataType, isRequired) VALUES (?, ?, ?, ?) RETURNING *');
 
-        const attributesStmt = db.prepare('INSET INTO categoryAttributes (category, attribute, dataType, isRequired) VALUES (? ? ? ?)');
-    };
+            const returnedAttributes = attributes.map((attribute) => {
+                const isRequired = normalizeBoolean(attribute.isRequired);
+                const row = attributeStmt.get(
+                    newCategory.id,
+                    attribute.label,
+                    attribute.dataType,
+                    isRequired
+                ) as CategoryAttribute;
+
+                return {
+                    ...row,
+                    isRequired: Boolean(row.isRequired),
+                };
+            });
+
+            return { ...newCategory, attributes: returnedAttributes };
+        }
+    );
 
     return {
         createSpace,
@@ -124,5 +142,6 @@ export function createAPI(db: Database): StandaloneDatabaseAPI {
         getSpace,
         listSpaces,
         deleteSpace,
+        createCategory
     };
 }

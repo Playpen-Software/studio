@@ -8,11 +8,11 @@ CREATE TABLE IF NOT EXISTS spaces (
 CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     space INTEGER NOT NULL,
-    parent_category INTEGER NULL,
+    parentCategory INTEGER NULL,
     name TEXT NOT NULL,
     creationDate DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (space) REFERENCES spaces(id) ON DELETE CASCADE,
-    FOREIGN KEY (parent_category) REFERENCES categories(id) ON DELETE SET NULL
+    FOREIGN KEY (parentCategory) REFERENCES categories(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS items (
@@ -29,11 +29,11 @@ CREATE TABLE IF NOT EXISTS items (
 CREATE TABLE IF NOT EXISTS categoryAttributes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     category INTEGER NOT NULL,
-    attribute TEXT NOT NULL,
+    label TEXT NOT NULL,
     dataType TEXT NOT NULL CHECK (data_type IN ('string', 'number', 'boolean', 'date')),
     isRequired BOOLEAN DEFAULT 0,
     FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE,
-    UNIQUE(category, attribute)
+    UNIQUE(category, label)
 );
 
 CREATE TABLE IF NOT EXISTS itemAttributes (
