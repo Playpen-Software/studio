@@ -285,7 +285,7 @@ int WINAPI WinMain(
         std::wstring channel = meta.channel.empty() ? L"dev" : meta.channel;
         std::wstring identifier = !meta.identifier.empty()
             ? meta.identifier
-            : (!meta.name.empty() ? meta.name : L"store.playpensoftware.com");
+            : (!meta.name.empty() ? meta.name : L"com.playpensoftware.store");
         std::wstring installRootName = parentDir.filename().wstring();
 
         // Resolve %LOCALAPPDATA%\<app identifier>\<release branch>

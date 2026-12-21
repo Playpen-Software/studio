@@ -9,22 +9,22 @@
     opacity: 0.2;
     z-index: 0;
     overflow: hidden;
-    
+
     &.is-fading-in {
         animation: spaceFillerFadeIn var(--transition) forwards;
     }
-    
+
     &.is-fading-out {
         animation: spaceFillerFadeOut var(--transition) forwards;
     }
-    
+
     &.use-blur {
         opacity: 0.4;
-        
+
         &.is-fading-in {
             animation: blurSpaceFillerFadeIn var(--transition) forwards;
         }
-        
+
         &.is-fading-out {
             animation: blurSpaceFillerFadeOut var(--transition) forwards;
         }

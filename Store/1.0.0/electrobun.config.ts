@@ -19,12 +19,12 @@ const mainProcess = "bun";
 const useChromeEmbededFramework = false;
 
 // Use backend rework (temporary option until it's finished, then the old one will be retired because MAN IS IT HORRIBLE.)
-const backendRework = true;
+const backendRework = false;
 
 export default {
 	app: {
 		name: "Playpen Store",
-		identifier: "store.playpensoftware.com",
+		identifier: "com.playpensoftware.store",
 		version: "1.0.0",
 	},
 	scripts: {

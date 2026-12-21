@@ -12,6 +12,7 @@ import './tabs/settings';
 import './tabs/workspace';
 
 import './themeEditor';
+import './storeSettingsManager';
 
 // Import CSS files
 import '../sheets/index.css';

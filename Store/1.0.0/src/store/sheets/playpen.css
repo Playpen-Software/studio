@@ -1046,6 +1046,6 @@ code {
 }
 
 @keyframes playpenFadeOut {
-    from { opacity: 1; transform: scale(1); }
-    to { opacity: 0; transform: scale(0.98); }
+    from { opacity: 1; }
+    to { opacity: 0; }
 }
