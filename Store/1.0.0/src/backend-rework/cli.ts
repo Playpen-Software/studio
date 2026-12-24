@@ -1,4 +1,5 @@
 import repl from "node:repl";
+import { routeAPI } from "./router";
 
 let replServer: repl.REPLServer | undefined;
 let switchingToGui = false;
@@ -33,9 +34,9 @@ export async function launchStoreCLI(callbacks: StoreCLICallbacks) {
         }
     });
 
-    /* for (const [name, fn] of Object.entries(replApi)) {
-        exposeToRepl(name, fn);
-    } */
+    exposeToRepl("routeAPI", routeAPI);
+    exposeToRepl("switchGui", callbacks.launchStoreGUI);
+    exposeToRepl("exit", () => callbacks.shutdownStore(0));
 
     // So you can call switchGui() asynchronously in the REPL session
     exposeToRepl("switchGui", callbacks.launchStoreGUI);

@@ -3,6 +3,7 @@ import Electrobun, { Utils } from "electrobun/bun";
 import * as fs from "node:fs";
 
 import { closeReplServer, launchStoreCLI } from "./cli";
+import { initRouter } from "./router";
 
 const dataPath = Utils.paths.userData;
 
@@ -54,7 +55,7 @@ async function launchStoreGUI() {
 async function initStore() {
 	const isCliMode = Boolean(values["store-cli"]);
 	fs.mkdirSync(dataPath, { recursive: true });
-	// initDatabase(dataPath);
+	initRouter(dataPath);
 	await (isCliMode
 		? launchStoreCLI({ launchStoreGUI, shutdownStore })
 		: launchStoreGUI());

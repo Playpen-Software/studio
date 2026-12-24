@@ -19,7 +19,7 @@ const mainProcess = "bun";
 const useChromeEmbededFramework = false;
 
 // Use backend rework (temporary option until it's finished, then the old one will be retired because MAN IS IT HORRIBLE.)
-const backendRework = false;
+const backendRework = true;
 
 export default {
 	app: {
