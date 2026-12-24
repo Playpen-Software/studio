@@ -1,4 +1,4 @@
-import type { Space } from "./types"
+import type { Category, CategoryAttribute, Space } from "./types"
 
 import * as sqlite from "bun:sqlite";
 import schemaSql from "./database-schema.sql" with { type: "text" };
@@ -133,6 +133,16 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
     // ================================================
     // Categories (create, get, update, delete)
     // ================================================
+
+    const createCategory = db.transaction(
+        (
+            name: string,
+            parentSpace: number | bigint,
+            attributes: CategoryAttribute[] = []
+        ): Category => {
+
+        }
+    );
 
     return {
         createSpace,

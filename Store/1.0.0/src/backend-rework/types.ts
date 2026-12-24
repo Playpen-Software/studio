@@ -11,7 +11,8 @@ export type Category = {
     parentCategory: number | bigint,
     name: string,
     creationDate: string,
-    updatedDate: string
+    updatedDate: string,
+    attributes: CategoryAttribute[]
 }
 
 export type CategoryAttribute = {
