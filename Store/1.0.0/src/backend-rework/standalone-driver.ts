@@ -3,12 +3,12 @@ import type { Space } from "./types"
 import * as sqlite from "bun:sqlite";
 import schemaSql from "./database-schema.sql" with { type: "text" };
 import path from "node:path";
-import * as base64db from "./base64db";
 
 export type StandaloneAPI = {
     createSpace(name: string, iconBase64?: string): Space,
     getSpace(id: number | bigint): Space,
-    updateSpace(id: number | bigint, updates: { name: string, iconBase64?: string }): Space | undefined
+    updateSpace(id: number | bigint, updates: { name: string, iconBase64?: string }): Space | undefined,
+    deleteSpace(id: number | bigint): boolean
 }
 
 // Data helper functions
@@ -66,7 +66,7 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
     }
 
     // ================================================
-    // Spaces (create, get, update)
+    // Spaces (create, get, update, delete)
     // ================================================
 
     // Yes, I just used that comment style. Sue me.
@@ -75,12 +75,11 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
         if (typeof name !== 'string' || !name.trim()) {
             throw new Error('createSpace: A non-empty string name is required');
         }
-        if (iconBase64 !== undefined && typeof iconBase64 !== 'string') {
+        if (iconBase64 && typeof iconBase64 !== 'string') {
             throw new Error('createSpace: iconBase64 was passed but was not a string');
         }
 
-        // Apply default missing image if no value (or an empty string) is passed
-        const sanitizedIconBase64 = iconBase64 || base64db.missingImage;
+        const sanitizedIconBase64 = iconBase64 || "";
         const stmt = db.prepare('INSERT INTO spaces (name, iconBase64) VALUES (?, ?) RETURNING *');
         return stmt.get(name.trim(), sanitizedIconBase64) as Space;
     }
@@ -104,8 +103,8 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
         if (updates.name !== undefined && (typeof updates.name !== 'string' || !updates.name.trim())) {
             throw new Error('updateSpace: name was passed to updates but was not a non-empty string');
         }
-        if (updates.iconBase64 !== undefined && (typeof updates.iconBase64 !== 'string' || !updates.iconBase64.trim())) {
-            throw new Error('updateSpace: iconBase64 was passed to updates but was not a non-empty string');
+        if (updates.iconBase64 && (typeof updates.iconBase64 !== 'string' || !updates.iconBase64.trim())) {
+            throw new Error('updateSpace: iconBase64 was passed to updates but was not a string');
         }
 
         const oldSpaceStmt = db.prepare('SELECT * FROM spaces WHERE id = ?');
@@ -124,9 +123,21 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
         return db.prepare(`UPDATE spaces SET ${setClauses.join(", ")} WHERE id = ? RETURNING *`).get(...values, id) as Space;
     }
 
+    function deleteSpace(id: number | bigint): boolean {
+        assertValidId(id, 'deleteSpace');
+
+        const stmt = db.prepare('DELETE FROM spaces WHERE id = ?');
+        return stmt.run().changes > 0;
+    }
+
+    // ================================================
+    // Categories (create, get, update, delete)
+    // ================================================
+
     return {
         createSpace,
         getSpace,
-        updateSpace
+        updateSpace,
+        deleteSpace
     }
 }

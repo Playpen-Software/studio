@@ -15,6 +15,16 @@ CREATE TABLE IF NOT EXISTS categories (
     FOREIGN KEY (parentCategory) REFERENCES categories(id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS categoryAttributes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    dataType TEXT NOT NULL CHECK (dataType IN ('string', 'number', 'boolean', 'date')),
+    isRequired BOOLEAN DEFAULT 0,
+    FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE,
+    UNIQUE(category, label)
+);
+
 CREATE TABLE IF NOT EXISTS items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     category INTEGER NOT NULL,
@@ -24,16 +34,6 @@ CREATE TABLE IF NOT EXISTS items (
     creationDate DATETIME DEFAULT CURRENT_TIMESTAMP,
     updatedDate DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS categoryAttributes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category INTEGER NOT NULL,
-    label TEXT NOT NULL,
-    dataType TEXT NOT NULL CHECK (dataType IN ('string', 'number', 'boolean', 'date')),
-    isRequired BOOLEAN DEFAULT 0,
-    FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE,
-    UNIQUE(category, label)
 );
 
 CREATE TABLE IF NOT EXISTS itemAttributes (
