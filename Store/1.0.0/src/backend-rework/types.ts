@@ -16,7 +16,7 @@ export type Category = {
 }
 
 export type CategoryAttribute = {
-    id: number | bigint,
+    id?: number | bigint,
     category: number | bigint,
     label: string,
     dataType: 'string' | 'number' | 'boolean' | 'date',

@@ -8,7 +8,8 @@ export type StandaloneAPI = {
     createSpace(name: string, iconBase64?: string): Space,
     getSpace(id: number | bigint): Space,
     updateSpace(id: number | bigint, updates: { name: string, iconBase64?: string }): Space | undefined,
-    deleteSpace(id: number | bigint): boolean
+    deleteSpace(id: number | bigint): boolean,
+    createCategory(name: string, parentCategory: number | bigint | undefined, attributes: CategoryAttribute[]): Category
 }
 
 // Data helper functions
@@ -25,16 +26,6 @@ function getChangedKeys<T extends object, U extends Partial<T>>(
         return !(key in oldObj) || oldObj[key as unknown as keyof T] !== newVal;
     });
 }
-
-function assertValidId(id: unknown, fnName: string): asserts id is number | bigint {
-    if (
-        (typeof id !== 'bigint' && typeof id !== 'number') ||
-        (typeof id === 'number' && (!Number.isInteger(id) || id <= 0))
-    ) {
-        throw new Error(`${fnName}: ID must be a positive integer or BigInt`);
-    }
-}
-
 function getSqliteTimestamp(date: Date = new Date()): string {
     return date.toISOString().slice(0, 19).replace('T', ' ');
 }
@@ -51,7 +42,9 @@ function numberToBool(value: number): boolean {
 
 function createStandaloneDatabase(dataPath: string): sqlite.Database {
     const dbPath = path.join(dataPath, 'standalone-database.sqlite');
-    return new sqlite.Database(dbPath);
+    const db = new sqlite.Database(dbPath);
+    db.run("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");
+    return db;
 }
 
 export function createStandaloneAPI(databasePath: string): StandaloneAPI {
@@ -75,17 +68,25 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
         if (typeof name !== 'string' || !name.trim()) {
             throw new Error('createSpace: A non-empty string name is required');
         }
-        if (iconBase64 && typeof iconBase64 !== 'string') {
+
+        if (iconBase64 !== undefined && typeof iconBase64 !== 'string') {
             throw new Error('createSpace: iconBase64 was passed but was not a string');
         }
 
-        const sanitizedIconBase64 = iconBase64 || "";
+        const sanitizedIconBase64 = iconBase64 ?? "";
         const stmt = db.prepare('INSERT INTO spaces (name, iconBase64) VALUES (?, ?) RETURNING *');
         return stmt.get(name.trim(), sanitizedIconBase64) as Space;
     }
 
     function getSpace(id: number | bigint): Space {
-        assertValidId(id, 'getSpace');
+
+        if (
+            (typeof id !== 'bigint' && typeof id !== 'number') ||
+            (typeof id === 'number' && (!Number.isInteger(id) || id <= 0)) ||
+            (typeof id === 'bigint' && id <= 0n)
+        ) {
+            throw new Error(`getSpace: ID must be a positive integer or BigInt`);
+        }
 
         const stmt = db.prepare('SELECT * FROM spaces WHERE id = ?');
         return stmt.get(id) as Space;
@@ -95,7 +96,13 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
         id: number | bigint,
         updates: { name?: string; iconBase64?: string }
     ): Space | undefined {
-        assertValidId(id, 'updateSpace');
+        if (
+            (typeof id !== 'bigint' && typeof id !== 'number') ||
+            (typeof id === 'number' && (!Number.isInteger(id) || id <= 0)) ||
+            (typeof id === 'bigint' && id <= 0n)
+        ) {
+            throw new Error(`updateSpace: ID must be a positive integer or BigInt`);
+        }
 
         if (!updates || typeof updates !== 'object') {
             throw new Error('updateSpace: updates must be an object');
@@ -103,7 +110,7 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
         if (updates.name !== undefined && (typeof updates.name !== 'string' || !updates.name.trim())) {
             throw new Error('updateSpace: name was passed to updates but was not a non-empty string');
         }
-        if (updates.iconBase64 && (typeof updates.iconBase64 !== 'string' || !updates.iconBase64.trim())) {
+        if (updates.iconBase64 !== undefined && typeof updates.iconBase64 !== 'string') {
             throw new Error('updateSpace: iconBase64 was passed to updates but was not a string');
         }
 
@@ -124,10 +131,16 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
     }
 
     function deleteSpace(id: number | bigint): boolean {
-        assertValidId(id, 'deleteSpace');
+        if (
+            (typeof id !== 'bigint' && typeof id !== 'number') ||
+            (typeof id === 'number' && (!Number.isInteger(id) || id <= 0)) ||
+            (typeof id === 'bigint' && id <= 0n)
+        ) {
+            throw new Error(`deleteSpace: ID must be a positive integer or BigInt`);
+        }
 
         const stmt = db.prepare('DELETE FROM spaces WHERE id = ?');
-        return stmt.run().changes > 0;
+        return stmt.run(id).changes > 0;
     }
 
     // ================================================
@@ -137,10 +150,92 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
     const createCategory = db.transaction(
         (
             name: string,
-            parentSpace: number | bigint,
+            parentCategory: number | bigint | undefined,
             attributes: CategoryAttribute[] = []
         ): Category => {
+            if (typeof name !== 'string' || !name.trim()) {
+                throw new Error('createCategory: A non-empty string name is required');
+            }
 
+            if (
+                parentCategory !== undefined && (
+                    (typeof parentCategory !== 'bigint' && typeof parentCategory !== 'number') ||
+                    (typeof parentCategory === 'number' && (!Number.isInteger(parentCategory) || parentCategory <= 0)) ||
+                    (typeof parentCategory === 'bigint' && parentCategory <= 0n)
+                )
+            ) {
+                throw new Error(`createCategory: parentCategory must be a positive integer, BigInt, or undefined`);
+            }
+
+            if (!Array.isArray(attributes)) {
+                throw new Error('createCategory: attributes must be an array');
+            }
+
+            if (parentCategory) {
+                const parentCategoryStmt = db.prepare('SELECT * FROM categories WHERE id = ?');
+                const parentCategoryExists = parentCategoryStmt.get(parentCategory) !== null;
+
+                if (!parentCategoryExists) {
+                    throw new Error(`createCategory: Parent category ${parentCategory} does not exist`);
+                }
+            }
+
+            const categoryStmt = db.prepare('INSERT INTO categories (name, parentCategory) VALUES (?, ?) RETURNING *');
+            const category = categoryStmt.get(name.trim(), parentCategory) as Category;
+
+            const categoryAttributesStmt = db.prepare('INSERT INTO categoryAttributes (category, label, dataType, isRequired) VALUES (?, ?, ?, ?) RETURNING *');
+            const attributeReturn: CategoryAttribute[] = [];
+
+            attributes.forEach(function (attribute: CategoryAttribute) {
+                try {
+                    if (!attribute || typeof attribute !== 'object' || Array.isArray(attribute)) {
+                        throw new Error('createCategory: Each attribute must be an object');
+                    }
+
+                    // Check that the attribute inputs are the right type and are present
+                    if (
+                        (typeof attribute.category !== 'bigint' && typeof attribute.category !== 'number') ||
+                        (typeof attribute.category === 'number' && (!Number.isInteger(attribute.category) || attribute.category <= 0)) ||
+                        (typeof attribute.category === 'bigint' && attribute.category <= 0n)
+                    ) {
+                        throw new Error(`createCategory: attribute.category must be a positive integer or BigInt. Received: ${attribute.category}`);
+                    }
+
+                    if (
+                        typeof attribute.dataType !== 'string' ||
+                        !['string', 'number', 'boolean', 'date'].includes(attribute.dataType)
+                    ) {
+                        throw new Error(`createCategory: attribute.dataType must be a string with one of the following values: 'string', 'number', 'boolean', 'date'. Received: ${attribute.dataType}`);
+                    }
+
+                    if (typeof attribute.label !== 'string' || !attribute.label.trim()) {
+                        throw new Error(`createCategory: attribute.label must be a non-empty string. Received: ${attribute.label}`);
+                    }
+
+                    if (typeof attribute.isRequired !== 'boolean') {
+                        throw new Error(`createCategory: attribute.isRequired must be a bool. Received: ${attribute.isRequired}`);
+                    }
+
+                    const attributeRun = categoryAttributesStmt.get(
+                        category.id,
+                        attribute.label.trim(),
+                        attribute.dataType,
+                        boolToNumber(attribute.isRequired)
+                    ) as Omit<CategoryAttribute, "isRequired"> & { isRequired: number };
+
+                    attributeReturn.push({
+                        ...attributeRun,
+                        isRequired: numberToBool(attributeRun.isRequired)
+                    });
+                } catch (err) {
+                    throw new Error(`createCategory: Failed to apply attributes to category: ${err}`);
+                }
+            });
+
+            return {
+                ...category,
+                attributes: attributeReturn
+            }
         }
     );
 
@@ -148,6 +243,7 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
         createSpace,
         getSpace,
         updateSpace,
-        deleteSpace
+        deleteSpace,
+        createCategory
     }
 }
