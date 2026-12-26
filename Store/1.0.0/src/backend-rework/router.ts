@@ -5,13 +5,6 @@ export type APIRouterMode = "remote" | "standalone";
 let routerMode: APIRouterMode = "standalone";
 let standaloneDbAPI: StandaloneAPI;
 
-function messageOnlyError(error: unknown): Error {
-    const message = error instanceof Error ? error.message : String(error);
-    const formattedError = new Error(message);
-    formattedError.stack = message;
-    return formattedError;
-}
-
 export function initRouter(dataPath: string) {
     standaloneDbAPI = createStandaloneAPI(dataPath);
 }
@@ -20,15 +13,11 @@ export async function routeAPI<K extends keyof StandaloneAPI>(
     task: K,
     ...args: Parameters<StandaloneAPI[K]>
 ): Promise<ReturnType<StandaloneAPI[K]>> {
-    try {
-        if (routerMode === "standalone") {
-            return (standaloneDbAPI[task] as (...args: Parameters<StandaloneAPI[K]>) => ReturnType<StandaloneAPI[K]>)(...args);
-        }
-
-        return await remoteRequest(task, args);
-    } catch (error) {
-        throw messageOnlyError(error);
+    if (routerMode === "standalone") {
+        return (standaloneDbAPI[task] as (...args: Parameters<StandaloneAPI[K]>) => ReturnType<StandaloneAPI[K]>)(...args);
     }
+
+    return await remoteRequest(task, args);
 }
 
 export function setRouterMode(mode: APIRouterMode): void {

@@ -9,7 +9,7 @@ export type StandaloneAPI = {
     getSpace(id: number | bigint): Space,
     updateSpace(id: number | bigint, updates: { name: string, iconBase64?: string }): Space | undefined,
     deleteSpace(id: number | bigint): boolean,
-    createCategory(name: string, parentCategory: number | bigint | undefined, attributes: CategoryAttribute[]): Category
+    createCategory(name: string, parentCategory: number | bigint | null, attributes: CategoryAttribute[]): Category
 }
 
 // Data helper functions
@@ -150,21 +150,21 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
     const createCategory = db.transaction(
         (
             name: string,
-            parentCategory: number | bigint | undefined,
-            attributes: CategoryAttribute[] = []
+            parentCategory: number | bigint | null = null,
+            attributes: Omit<CategoryAttribute, "category">[] = []
         ): Category => {
             if (typeof name !== 'string' || !name.trim()) {
                 throw new Error('createCategory: A non-empty string name is required');
             }
 
             if (
-                parentCategory !== undefined && (
+                parentCategory !== null && (
                     (typeof parentCategory !== 'bigint' && typeof parentCategory !== 'number') ||
                     (typeof parentCategory === 'number' && (!Number.isInteger(parentCategory) || parentCategory <= 0)) ||
                     (typeof parentCategory === 'bigint' && parentCategory <= 0n)
                 )
             ) {
-                throw new Error(`createCategory: parentCategory must be a positive integer, BigInt, or undefined`);
+                throw new Error(`createCategory: parentCategory must be a positive integer, BigInt, or null`);
             }
 
             if (!Array.isArray(attributes)) {
@@ -186,20 +186,13 @@ export function createStandaloneAPI(databasePath: string): StandaloneAPI {
             const categoryAttributesStmt = db.prepare('INSERT INTO categoryAttributes (category, label, dataType, isRequired) VALUES (?, ?, ?, ?) RETURNING *');
             const attributeReturn: CategoryAttribute[] = [];
 
-            attributes.forEach(function (attribute: CategoryAttribute) {
+            attributes.forEach(function (attribute: Omit<CategoryAttribute, "category">) {
                 try {
                     if (!attribute || typeof attribute !== 'object' || Array.isArray(attribute)) {
                         throw new Error('createCategory: Each attribute must be an object');
                     }
 
                     // Check that the attribute inputs are the right type and are present
-                    if (
-                        (typeof attribute.category !== 'bigint' && typeof attribute.category !== 'number') ||
-                        (typeof attribute.category === 'number' && (!Number.isInteger(attribute.category) || attribute.category <= 0)) ||
-                        (typeof attribute.category === 'bigint' && attribute.category <= 0n)
-                    ) {
-                        throw new Error(`createCategory: attribute.category must be a positive integer or BigInt. Received: ${attribute.category}`);
-                    }
 
                     if (
                         typeof attribute.dataType !== 'string' ||
